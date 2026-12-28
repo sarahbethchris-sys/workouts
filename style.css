@@ -71,5 +71,12 @@ dialog .in{padding:20px 18px calc(24px + var(--bot));display:grid;gap:16px}
 .group{padding:20px 0;border-bottom:1px solid var(--line)}
 .file{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid var(--coral)}
 .chart{width:100%;height:150px;display:block}.chart text{font-size:13px;fill:var(--dim)}
-@media(max-width:600px){.toplink{font-size:14px}}
-@media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(40px)}}}
+.win{background:var(--lemon);color:#10122b;font-size:20px;font-weight:800;font-stretch:115%;box-shadow:0 4px 0 #b9c41f}
+.win:active{transform:translateY(4px);box-shadow:none}
+.party{position:fixed;inset:0;pointer-events:none;z-index:20;display:grid;place-items:center}
+.party canvas{position:absolute;inset:0;width:100%;height:100%}
+.party p{position:relative;background:var(--lemon);color:#10122b;padding:14px 24px;border-radius:18px;text-align:center;max-width:86vw;margin-bottom:16vh;transform:rotate(-3deg)}
+.party b{display:block;font-size:34px;line-height:1.1;font-weight:800;font-stretch:120%}.party span{font-weight:650}
+.party.large p{margin-bottom:48vh}.party.large b{font-size:42px}
+@media(prefers-reduced-motion:no-preference){.party p{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.3) rotate(8deg);opacity:0}}
+.meter i{transition:width .3s}dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(40px)}}}

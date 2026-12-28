@@ -43,9 +43,9 @@ function session() {
     return `<article class="card"><div class="top"><button data-a="open" data-i="${i}" aria-expanded="${on}"><h3>${h(it.n)}</h3><span class="dim sm">${n === it.sets.length && n ? 'Done' : n ? `${n} of ${it.sets.length} sets done` : h(line(it))}</span></button><button class="icon" data-a="look" data-i="${i}" aria-label="Options for ${h(it.n)}">${icon('more')}</button></div>
     ${on ? `<div class="sets"><p class="sm">${h(x.cue)}</p>${it.why ? `<p class="dim sm">${h(it.why)}</p>` : ''}<div class="set hd"><span>Set</span><span>${a.unit}${x.f.includes('h') ? ' per hand' : ''}</span><span>${unitOf(x)}${x.f.includes('e') ? ' each side' : ''}</span><span>Done</span></div>
     ${it.sets.map((s, j) => `<div class="set${s.d ? ' done' : ''}"><b>${j + 1}</b><input id="w${i}-${j}" data-n="w" data-i="${i}" data-j="${j}" inputmode="decimal" autocomplete="off" aria-label="Weight, set ${j + 1}" placeholder="Body" value="${s.w || ''}"><input id="r${i}-${j}" data-n="r" data-i="${i}" data-j="${j}" inputmode="numeric" autocomplete="off" aria-label="${unitOf(x)}, set ${j + 1}" value="${s.r}"><button class="tick" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${s.d}" aria-label="Set ${j + 1} done">${icon('tick')}</button></div>`).join('')}
-    <div class="row"><button class="link" data-a="more" data-i="${i}">Add set</button>${it.sets.length > 1 ? `<button class="link" data-a="less" data-i="${i}">Remove set</button>` : ''}</div></div>` : ''}</article>`; }).join('')}
+    <div class="row"><button class="link" data-a="more" data-i="${i}">Add set</button>${it.sets.length > 1 ? `<button class="link" data-a="less" data-i="${i}">Remove set</button>` : ''}</div>${n < it.sets.length ? `<button class="btn big win" data-a="nailed" data-i="${i}">Done!</button>` : ''}</div>` : ''}</article>`; }).join('')}
   <button class="link" style="margin-top:8px" data-a="add">Add an exercise</button>
-  <div class="row" style="margin-top:20px"><button class="btn go big" data-a="finish">Finish workout</button></div><button class="link bad" style="margin-top:10px" data-a="quit">Discard workout</button></section>`;
+  <div class="row" style="margin-top:20px"><button class="btn big ${tot && did === tot ? 'win' : 'go'}" data-a="finish">${tot && did === tot ? 'All done! Finish workout' : 'Finish workout'}</button></div><button class="link bad" style="margin-top:10px" data-a="quit">Discard workout</button></section>`;
 }
 const elapsed = () => S.active ? Math.max(0, Math.floor((Date.now() - S.active.start) / 6e4)) + ' min' : '';
 function progress() {
@@ -150,13 +150,18 @@ const A = {
   tick:d => {
     beepReady(); const i = +d.i, it = S.active.items[i], s = it.sets[+d.j]; s.d = !s.d;
     if (s.d) { it.sets.slice(+d.j + 1).forEach(n => { if (!n.d && !n.own) { n.w = s.w; } }); 
-      const left = S.active.items.some(t => t.sets.some(n => !n.d)); rest = left ? { end:Date.now() + it.rest * 1e3, rang:false } : null;
-      if (it.sets.every(n => n.d)) { const nx = S.active.items.findIndex((t, k) => k > i && t.sets.some(n => !n.d)); open = nx >= 0 ? nx : S.active.items.findIndex(t => t.sets.some(n => !n.d)); } }
+      onward(i); if (it.sets.every(n => n.d)) cheer(it.n); }
     save(); render(); clock();
+  },
+  nailed:d => {
+    beepReady(); const i = +d.i, it = S.active.items[i], was = it.sets.map(s => s.d), id = S.active.id, had = rest;
+    it.sets.forEach(s => s.d = true); onward(i); save(); render(); clock(); cheer(it.n);
+    toast(`${was.filter(x => !x).length} sets logged.`, () => { const t = S.active?.id === id && S.active.items.find(t => t.e === it.e); if (!t) return; t.sets.forEach((s, j) => s.d = was[j] ?? s.d); open = S.active.items.indexOf(t); rest = had; save(); clock(); });
   },
   more:d => { const a = S.active.items[+d.i].sets; a.push({ ...a.at(-1), d:false }); save(); render(); },
   less:d => { S.active.items[+d.i].sets.pop(); save(); render(); },
   finish:() => {
+    beepReady();
     const a = S.active, did = a.items.reduce((n, i) => n + i.sets.filter(s => s.d).length, 0), left = a.items.reduce((n, i) => n + i.sets.length, 0) - did;
     if (!did) return toast('Tick off at least one set first.');
     if (!left) return A.done();
@@ -168,6 +173,7 @@ const A = {
     const w = { id:a.id, title:a.title, start:a.start, end:Date.now(), unit:a.unit, items }, vol = Math.round(items.reduce((n, it) => n + it.sets.reduce((s, x) => s + (/[tz]/.test(info(it).f) ? 0 : x.w * x.r * (info(it).f.includes('h') ? 2 : 1)), 0), 0));
     put(w.id, w); put('active', null); S.plan = null; cache(); rest = null; tab = 'progress'; render(); clock(); scrollTo(0, 0);
     sheet(`${sheetHead('Workout saved', w.title)}<div class="stats"><div><b>${Math.max(1, Math.round((w.end - w.start) / 6e4))}</b><span class="dim sm">minutes</span></div><div><b>${items.reduce((n, i) => n + i.sets.length, 0)}</b><span class="dim sm">sets</span></div><div><b>${vol.toLocaleString()}</b><span class="dim sm">${a.unit} lifted</span></div></div>${best.length ? `<p><b>New best:</b> ${h(best.join(', '))}</p>` : ''}<button class="btn go big" data-a="close">Done</button>`);
+    party(best.length ? 'New best!' : 'Workout done!', true);
   },
   quit:() => { const a = S.active; put('active', null); rest = null; render(); clock(); scrollTo(0, 0); toast('Workout discarded.', () => put('active', a)); },
   again:d => { const w = workouts().find(w => w.id === d.k); if (S.active) return toast('Finish your current workout first.'); S.plan = { title:w.title, items:w.items.map(it => { const x = info(it), n = item(x); n.sets = it.sets.map(() => ({ ...n.sets[0] })); return n; }) }; cache(); tab = 'train'; close(); render(); scrollTo(0, 0); },
@@ -201,6 +207,48 @@ async function importFile(f) {
   if (res.custom.length) setP({ custom:[...S.profile.custom, ...res.custom] });
   remix(); render();
   sheet(`${sheetHead('FitBod history is in')}<div class="stats"><div><b>${res.list.length}</b><span class="dim sm">workouts</span></div><div><b>${res.sets.toLocaleString()}</b><span class="dim sm">sets</span></div><div><b>${new Set(res.list.flatMap(w => w.items.map(i => i.e))).size}</b><span class="dim sm">exercises</span></div></div><p>Your suggested weights now start from what you last lifted.</p>${res.custom.length ? `<p class="dim sm">${res.custom.length} exercises weren’t in this app’s library. Their history is kept and you can add them by searching.</p>` : ''}<button class="btn go big" data-a="close">Done</button>`);
+}
+
+// ---- the reward ----------------------------------------------------------
+// After a set or a whole exercise is ticked: start the rest timer and open the next unfinished exercise.
+function onward(i) {
+  const a = S.active.items, todo = t => t.sets.some(s => !s.d);
+  rest = a.some(todo) ? { end:Date.now() + a[i].rest * 1e3, rang:false } : null;
+  if (!todo(a[i])) { const nx = a.findIndex((t, k) => k > i && todo(t)); open = nx >= 0 ? nx : a.findIndex(todo); }
+}
+const WORDS = ['Nailed it!', 'Strong!', 'Boom!', 'Crushed it!', 'Yes!', 'That’s how it’s done!'];
+let word = Math.floor(Math.random() * WORDS.length);
+const cheer = name => party(WORDS[word++ % WORDS.length], false, name);
+function party(text, big, sub = '') {
+  document.querySelectorAll('.party').forEach(e => e.remove());
+  const box = document.createElement('div'), host = $('#sheet').open ? $('#sheet') : document.body;
+  box.className = 'party' + (big ? ' large' : ''); box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = `<canvas></canvas><p><b>${h(text)}</b>${sub ? `<span>${h(sub)}</span>` : ''}</p>`; host.append(box);
+  setTimeout(() => box.remove(), big ? 3600 : 1900); tune(big);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = box.firstChild, g = c.getContext('2d'), r = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+  c.width = W * r; c.height = H * r; g.scale(r, r);
+  const colours = ['#e9f547', '#ff6a55', '#8290ff', '#ffffff', '#ffc24d'], bits = Array.from({ length:big ? 170 : 80 }, (_, i) => {
+    const side = big ? i % 2 : .5, a = big ? (side ? Math.PI * 1.32 : Math.PI * 1.68) + (Math.random() - .5) * .7 : Math.random() * Math.PI * 2, v = (big ? 620 : 260) + Math.random() * (big ? 620 : 420);
+    return { x:side * W, y:big ? H * .75 : H * .42, vx:Math.cos(a) * v, vy:Math.sin(a) * v - (big ? 0 : 160), s:6 + Math.random() * 7, c:colours[i % 5], t:Math.random() * 6, w:4 + Math.random() * 8 };
+  });
+  let last = performance.now(); const end = last + (big ? 3400 : 1700);
+  requestAnimationFrame(function draw(now) {
+    if (!box.isConnected || now > end) return;
+    const dt = Math.min(.04, (now - last) / 1e3); last = now; g.clearRect(0, 0, W, H); g.globalAlpha = Math.min(1, (end - now) / 500);
+    for (const b of bits) { b.vy += 900 * dt; b.vx *= 1 - 1.2 * dt; b.vy *= 1 - .9 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.t += b.w * dt; g.save(); g.translate(b.x, b.y); g.rotate(b.t); g.scale(1, Math.cos(b.t * 1.7)); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .66); g.restore(); }
+    requestAnimationFrame(draw);
+  });
+}
+function tune(big) {
+  try {
+    navigator.vibrate?.(big ? [80, 60, 80, 60, 200] : 60);
+    (big ? [523, 659, 784, 1047, 784, 1047] : [659, 880, 1175]).forEach((f, i, a) => {
+      const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * (big ? .13 : .08), len = i === a.length - 1 ? .5 : .16;
+      o.type = 'triangle'; o.frequency.value = f; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.22, t + .015); v.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len + .02);
+    });
+  } catch (e) {}
 }
 
 // ---- timer, wiring -------------------------------------------------------
