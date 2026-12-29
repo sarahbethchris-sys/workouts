@@ -4,7 +4,9 @@ const KEY = 'workout-app-v1';
 const MUSCLES = { quads:'Quads', hams:'Hamstrings', glutes:'Glutes', calves:'Calves', chest:'Chest', back:'Lats', upper:'Upper back', lowback:'Lower back', shoulders:'Shoulders', biceps:'Biceps', triceps:'Triceps', forearms:'Forearms', abs:'Core' };
 const GEAR = { db:'Dumbbells', bench:'Bench', bar:'Barbell', rack:'Squat rack', cable:'Cables', mach:'Machines', kb:'Kettlebell', pull:'Pull-up bar', band:'Bands', ball:'Exercise or medicine ball' };
 const defaults = () => ({ unit:'lb', goal:'general', level:'some', place:'gym', mins:45, focus:'auto',
-  gear:{ gym:['db','bench','cable','mach','kb'], home:['db','bench'], none:[] }, easy:[], hide:[], custom:[], u:0 });
+  gear:{ gym:['db','bench','cable','mach','kb'], home:['db','band'], none:[] }, homeLb:[5, 8], easy:[], hide:[], custom:[], v:2, u:0 });
+// Profiles saved before v2 get the new Home equipment. Everything else in them is kept.
+const upgrade = p => ({ ...defaults(), ...p, ...((p?.v || 1) < 2 ? { v:2, homeLb:[5, 8], gear:{ ...defaults().gear, ...p?.gear, home:['db', 'band'] } } : {}) });
 const S = { profile:defaults(), active:null, docs:{}, dirty:{}, uid:null, plan:null, sync:'local' };
 let db = null, base = '', flushing = false, edits = 0, onChange = () => {};
 const clean = o => JSON.parse(JSON.stringify(o));
@@ -13,9 +15,9 @@ function cache() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked or full */ }
 }
 function readCache() {
-  try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { Object.assign(S, c); S.profile = { ...defaults(), ...(c.profile.u ? c.profile : {}) }; S.sync = 'local'; } } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(KEY)); if (c) { Object.assign(S, c); S.profile = c.profile.u ? upgrade(c.profile) : defaults(); if ((c.profile.v || 1) < 2) S.plan = null; S.sync = 'local'; } } catch (e) {}
 }
-const local = { profile:v => S.profile = { ...defaults(), ...v }, active:v => S.active = v?.id ? v : null };
+const local = { profile:v => S.profile = upgrade(v), active:v => S.active = v?.id ? v : null };
 function apply(k, v) {
   if (local[k]) local[k](v); else if (v) S.docs[k] = v; else delete S.docs[k];
 }

@@ -1,4 +1,4 @@
-// id | name | main muscle | also works | gear needed (all of) | kind c=compound i=isolation | movement | first-time weight in lb, 0 = bodyweight | flags | cue
+// id | name | main muscle | also works | gear needed (all of) | kind c=compound i=isolation m=movement s=stretch | movement | first-time weight in lb, 0 = bodyweight | flags | cue
 // flags: h weight is per hand, e each side, t timed in seconds, a advanced, k loads knees, s loads shoulders, b loads lower back, z the weight is assistance
 const EX = `
 sq-goblet|Goblet Squat|quads|glutes,abs|db|c|squat|20|k|Hold one dumbbell at your chest. Sit down between your heels, keep your chest tall, and push the floor away.
@@ -137,7 +137,7 @@ prone-w|Prone W's|upper|shoulders||i|rear|0||Face down, elbows bent in a W. Lift
 backext-s|Seated Back Extension|lowback||mach|i|backext|50||Pad across your upper back. Lean back slowly until you are straight, no further.
 superman-db|Dumbbell Superman|lowback|glutes,shoulders|db|i|backext|1|h|Face down with very light dumbbells. Lift arms, chest and legs a little, then lower.
 superman-mb|Medicine Ball Superman|lowback|glutes,upper|ball|i|backext|6||Face down holding the ball. Lift arms, chest and legs a little, then lower.
-catcow|Cat Cow|lowback|abs||i|mobility|0||On hands and knees. Slowly round your back, then let it arch.
+catcow|Cat Cow|lowback|abs||m|mobility|0||On hands and knees. Slowly round your back, then let it arch.
 crunch-m|Ab Crunch Machine|abs||mach|i|crunch|25||Curl your ribs towards your hips using your middle, not your arms.
 crunch-ball|Exercise Ball Crunch|abs||ball|i|crunch|0||Lower back on the ball. Curl up a short way and lower with control.
 crunch-ob|Oblique Crunch|abs|||i|crunch|0|e|Curl one shoulder towards the opposite knee, then lower.
@@ -157,6 +157,41 @@ cardio-ell|Elliptical|||mach|i|cardio|0|t|Smooth, steady pace.
 cardio-row|Rowing|||mach|i|cardio|0|t|Push with your legs first, then lean back and pull.
 cardio-bike|Cycling|||mach|i|cardio|0|t|Smooth, steady pace.
 cardio-air|Air Bike|||mach|i|cardio|0|t|Push and pull the handles while you pedal.
+band-sq|Band Squat|quads|glutes|band|c|squat|0|k|Stand on the band and hold it at your shoulders. Sit down between your heels, then stand against the pull.
+band-press|Band Chest Press|chest|triceps,shoulders|band|c|hpress|0||Band around your upper back, ends in your hands. Press straight out and return slowly.
+band-ohp|Band Shoulder Press|shoulders|triceps|band|c|vpress|0|s|Stand on the band with hands at your shoulders. Press up without leaning back.
+band-tri|Band Tricep Extension|triceps||band|i|triext|0||Hold one end behind your back and the other overhead. Straighten your top arm, then lower slowly.
+band-lat|Band Straight Arm Pulldown|back|triceps|band|i|pullover|0||Anchor the band up high. With long arms, pull down to your thighs and squeeze.
+band-chop|Band Wood Chop|abs|shoulders|band|i|antirot|0|e|Anchor the band to one side. Turn through your ribs and pull it across your body.
+mv-march|High Knee March|quads|abs||m|march|0|t|March on the spot, knees to hip height, arms swinging.
+mv-jack|Step Jacks|calves|shoulders||m|jack|0|t|Step side to side as your arms sweep overhead. Jump it if you want more.
+mv-circles|Arm Circles|shoulders|upper||m|arms|0|t|Big slow circles, half forwards and half backwards.
+mv-worldgreat|Lunge and Reach|hams|quads,upper||m|lunge|0|e|Step into a long lunge, hand down, and open your other arm to the ceiling.
+mv-hipcircle|Hip Circles|glutes|quads||m|hips|0|e|Stand tall and draw slow, wide circles with one knee. Hold a wall if you like.
+mv-legswing|Leg Swings|hams|quads||m|swing|0|e|Hold a wall and swing one leg easily forward and back.
+mv-thread|Thread the Needle|upper|shoulders||m|twist|0|e|On hands and knees. Slide one arm under your body, then open it to the ceiling.
+mv-flow|Down Dog to Plank|shoulders|hams,abs||m|flow|0||Move between downward dog and a high plank, breathing out as you press back.
+mv-deepsq|Deep Squat Rock|quads|glutes,calves||m|squat|0|tk|Settle into a deep squat, hold something if needed, and rock gently side to side.
+mv-9090|Seated Hip Switches|glutes|quads||m|hips|0||Sit with knees bent and wide. Drop both knees to one side, then the other.
+mv-dance|Dance Break|calves|quads,abs||m|dance|0|t|Put a song on and move however you like.
+mv-roll|Roll Down|lowback|hams||m|spine|0||From standing, roll down one bone at a time, hang for a breath, and roll back up.
+st-ham|Lying Hamstring Stretch|hams|||s|st-ham|0|te|On your back, one leg up. Hold behind your thigh or use a band, and ease it towards you.
+st-fold|Seated Forward Fold|hams|lowback||s|st-ham|0|t|Legs long. Fold from your hips and let your head hang.
+st-quad|Standing Quad Stretch|quads|||s|st-quad|0|te|Hold one foot behind you, knees together, hips forward. Use a wall for balance.
+st-hipflex|Kneeling Hip Flexor Stretch|quads|glutes||s|st-hip|0|tek|Half kneeling. Tuck your hips under and shift forward until the front of your hip stretches.
+st-fig4|Figure Four Stretch|glutes|||s|st-glute|0|te|On your back, ankle over the opposite knee. Draw both legs towards you.
+st-pigeon|Pigeon Stretch|glutes|quads||s|st-glute|0|tek|Front shin across, back leg long. Fold forward as far as feels good.
+st-butterfly|Butterfly Stretch|glutes|||s|st-groin|0|t|Soles of your feet together. Sit tall and let your knees drop.
+st-calf|Wall Calf Stretch|calves|||s|st-calf|0|te|Hands on a wall, back heel down and leg straight. Lean in.
+st-chest|Doorway Chest Stretch|chest|shoulders||s|st-chest|0|t|Forearms on the door frame. Step through gently until your chest opens.
+st-cross|Cross Body Shoulder Stretch|shoulders|upper||s|st-shoulder|0|te|Draw one arm across your chest and keep the shoulder low.
+st-tri|Overhead Tricep Stretch|triceps|back||s|st-tri|0|te|Hand down your back, elbow to the ceiling. Ease it back with your other hand.
+st-bi|Wall Bicep Stretch|biceps|chest||s|st-bi|0|te|Palm flat on a wall behind you, arm long. Turn slowly away from it.
+st-child|Child's Pose|back|lowback,shoulders||s|st-back|0|t|Knees wide, hips to heels, arms long. Breathe into your back.
+st-side|Standing Side Bend|back|abs||s|st-side|0|te|One arm overhead. Lean away and feel the whole side lengthen.
+st-twist|Lying Spinal Twist|lowback|glutes||s|st-twist|0|te|On your back, drop both knees to one side and look the other way.
+st-cobra|Cobra Stretch|abs|||s|st-front|0|tb|Face down, hands under your shoulders. Lift your chest gently and keep your hips down.
+st-neck|Neck and Shoulder Release|upper|||s|st-neck|0|te|Drop one ear towards your shoulder and let the opposite arm hang heavy.
 `.trim().split('\n').map(l => {
   const [id, n, p, s, g, k, mv, w, f, cue] = l.split('|');
   return { id, n, p, s: s ? s.split(',') : [], g: g ? g.split(',') : [], k, mv, w: +w, f, cue };

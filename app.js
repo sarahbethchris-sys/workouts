@@ -20,7 +20,7 @@ const amt = (x, r) => x.f.includes('t') ? (r >= 120 ? Math.round(r / 6) / 10 + '
 const line = it => { const x = info(it), s = it.sets[0]; return s ? `${it.sets.length} × ${s.r} ${unitOf(x)}${s.w ? ` at ${s.w} ${S.active?.unit || S.profile.unit}` : ''}${each(x)}` : 'No sets'; };
 const when = t => new Date(t).toLocaleDateString([], { weekday:'short', month:'short', day:'numeric', year:new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 const mark = its => { const p = new Set(), s = new Set(); its.forEach(i => { const x = info(i); p.add(x.p); x.s.forEach(m => s.add(m)); }); return m => p.has(m) ? 'on' : s.has(m) ? 'half' : ''; };
-const names = its => [...new Set(its.map(i => MUSCLES[info(i).p]).filter(Boolean))].slice(0, 4).join(', ');
+const names = its => [...new Set((its.some(i => !soft(info(i))) ? its.filter(i => !soft(info(i))) : its).map(i => MUSCLES[info(i).p]).filter(Boolean))].slice(0, 4).join(', ');
 
 // ---- screens -------------------------------------------------------------
 function train() {
@@ -32,7 +32,7 @@ function train() {
   <section class="wrap sec"><div class="head"><h2>Today’s exercises</h2><button class="link" data-a="shuffle">New mix</button></div>
   ${its.map((it, i) => `<div class="ex"><button data-a="look" data-i="${i}"><h3>${h(it.n)}</h3><span class="dim sm">${h(line(it))}</span></button><button class="icon" data-a="swap" data-i="${i}" aria-label="Swap ${h(it.n)}">${icon('swap')}</button></div>`).join('') || '<p class="dim" style="padding:14px 0">Nothing fits this place and focus yet. Add equipment in Setup, or add an exercise below.</p>'}
   <button class="link" style="margin-top:8px" data-a="add">Add an exercise</button>
-  <p class="dim sm" style="margin-top:8px">Start with 5 minutes of easy movement and one light set of your first exercise.</p></section>
+  ${its.some(i => info(i).k === 'm') ? '' : '<p class="dim sm" style="margin-top:8px">Start with 5 minutes of easy movement and one light set of your first exercise.</p>'}</section>
   <div class="dock"><div class="wrap"><button class="btn go big" data-a="start"${its.length ? '' : ' disabled'}>Start workout</button></div></div>`;
 }
 function session() {
@@ -50,7 +50,7 @@ function session() {
 const elapsed = () => S.active ? Math.max(0, Math.floor((Date.now() - S.active.start) / 6e4)) + ' min' : '';
 function progress() {
   const list = workouts(), rec = recovery(list), wk = list.filter(w => w.end > Date.now() - 7 * DAY), sets = {};
-  wk.forEach(w => w.items.forEach(it => { const m = info(it).p; if (m) sets[m] = (sets[m] || 0) + it.sets.length; }));
+  wk.forEach(w => w.items.forEach(it => { const x = info(it), m = !soft(x) && x.p; if (m) sets[m] = (sets[m] || 0) + it.sets.length; }));
   const max = Math.max(1, ...Object.values(sets)), tired = Object.keys(rec).filter(m => rec[m] < 85).sort((a, b) => rec[a] - rec[b]);
   const ex = {}; list.forEach(w => w.items.forEach(it => { (ex[it.e] ??= { n:it.n, c:0 }).c++; }));
   return `<section class="field"><div class="wrap hero"><div><h1>Recovery</h1><p>${!list.length ? 'Everything is fresh. Muscles change colour here after you train them.' : tired.length ? tired.slice(0, 5).map(m => `${MUSCLES[m]} ${rec[m]}%`).join('<br>') : 'Everything is fresh and ready.'}</p>${tired.length ? '<p class="sm">Yellow is ready, coral needs rest. This is an estimate from your logged sets.</p>' : ''}</div>${bodyMap(m => rec[m] >= 85 ? 'on' : rec[m] >= 50 ? 'half' : 'low', 'Muscle recovery map')}</div></section>
@@ -72,7 +72,7 @@ function setup() {
   return `<section class="field"><div class="wrap"><h1>Setup</h1></div></section><div class="wrap">
   <section class="group"><h2>Goal</h2>${chips('goal', Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, g.n])), k => k === p.goal)}</section>
   <section class="group"><h2>Experience</h2>${chips('level', LEVELS, k => k === p.level)}</section>
-  <section class="group"><h2>Equipment</h2>${chips('view', { gym:'Gym', home:'Home' }, k => k === (place === 'none' ? 'home' : place))}<p class="dim sm" style="margin-top:12px">What’s there:</p>${chips('gear', GEAR, k => p.gear[place === 'none' ? 'home' : place].includes(k))}</section>
+  <section class="group"><h2>Equipment</h2>${chips('view', { gym:'Gym', home:'Home' }, k => k === (place === 'none' ? 'home' : place))}<p class="dim sm" style="margin-top:12px">What’s there:</p>${chips('gear', GEAR, k => p.gear[place === 'none' ? 'home' : place].includes(k))}${place !== 'gym' && p.gear.home.includes('db') ? `<p class="dim sm" style="margin-top:12px">Dumbbell weights at home:</p>${chips('homeLb', Object.fromEntries([3, 5, 8, 10, 12, 15, 20, 25].map(w => [w, conv(w, 'lb', p.unit) + ' ' + p.unit])), k => p.homeLb.includes(+k))}` : ''}</section>
   <section class="group"><h2>Go easy on</h2><p class="dim sm">Leaves out exercises that load these most.</p>${chips('easy', EASY, k => p.easy.includes(k))}</section>
   <section class="group"><h2>Units</h2>${chips('unit', { lb:'Pounds', kg:'Kilograms' }, k => k === p.unit)}</section>
   <section class="group"><h2>FitBod history</h2><p class="dim sm" style="margin:4px 0 12px">${imp ? `${imp} FitBod workouts are in here. Importing again replaces them.` : 'Pick the CSV file FitBod exports, and your past weights will set your starting points.'}</p><label class="btn file">Choose file<input type="file" id="fitbod" accept=".csv,text/csv,text/plain"></label></section>
@@ -113,7 +113,7 @@ function chooser(i) {
 function found() {
   const { i, q } = custom, it = i != null ? cur().items[i] : null, x = it && info(it), have = cur().items.map(t => t.e), words = q.toLowerCase().split(/\s+/).filter(Boolean);
   let list = all().filter(e => !have.includes(e.id) && words.every(w => (e.n + ' ' + (MUSCLES[e.p] || '')).toLowerCase().includes(w)));
-  if (!q) list = x ? list.filter(e => e.p === x.p && usable(e)).sort((a, b) => (b.mv === x.mv) - (a.mv === x.mv)) : list.filter(usable);
+  if (!q) list = x ? list.filter(e => (soft(x) ? e.k === x.k : !soft(e) && e.p === x.p) && usable(e)).sort((a, b) => (b.mv === x.mv) - (a.mv === x.mv) || (b.p === x.p) - (a.p === x.p)) : list.filter(usable);
   $('#found').innerHTML = list.slice(0, 40).map(e => `<div class="ex"><button data-a="choose" data-k="${h(e.id)}"><h3>${h(e.n)}</h3><span class="dim sm">${h([MUSCLES[e.p], e.g.map(g => GEAR[g]).join(' and ')].filter(Boolean).join(', '))}</span></button></div>`).join('') + (q.trim() ? `<div class="group" style="border:0"><p class="sm dim" style="margin-bottom:8px">Not listed? Add “${h(q.trim())}” as your own.</p><div class="row"><select id="own" style="flex:1" aria-label="Main muscle">${opts(MUSCLES, 'chest')}</select><button class="btn" data-a="own">Add mine</button></div></div>` : list.length ? '' : '<p class="dim">Nothing else matches your equipment. Search to see everything.</p>');
 }
 function pastSheet(id) {
@@ -143,9 +143,9 @@ const A = {
   own:() => { const n = custom.q.trim().slice(0, 60), x = { id:'c' + Date.now(), n, p:$('#own').value, s:[], g:[], k:'i', mv:'c' + Date.now(), w:0, f:'', cue:'', mine:true }; setP({ custom:[...S.profile.custom, x] }); A.choose({ k:x.id }); },
   up:d => { const a = cur().items, i = +d.i; [a[i - 1], a[i]] = [a[i], a[i - 1]]; open = i - 1; save(); close(); render(); },
   drop:d => { const c = cur(), i = +d.i, [o] = c.items.splice(i, 1); open = Math.min(open, c.items.length - 1); save(); close(); render(); toast(o.n + ' removed.', () => { cur().items.splice(i, 0, o); save(); }); },
-  hide:d => { setP({ hide:[...S.profile.hide, d.k] }); const c = cur(), i = c.items.findIndex(t => t.e === d.k && !t.sets.some(s => s.d)); if (i >= 0) { const x = info(c.items[i]), n = rank(x.p, c.items, true)[0]; if (n) c.items[i] = item(n); else c.items.splice(i, 1); } save(); close(); render(); toast('Got it. You can bring it back in Setup.'); },
+  hide:d => { setP({ hide:[...S.profile.hide, d.k] }); const c = cur(), i = c.items.findIndex(t => t.e === d.k && !t.sets.some(s => s.d)); if (i >= 0) { const x = info(c.items[i]), n = (soft(x) ? softPick(x.k, [x.p], c.items, 1) : rank(x.p, c.items, true))[0]; if (n) c.items[i] = item(n); else c.items.splice(i, 1); } save(); close(); render(); toast('Got it. You can bring it back in Setup.'); },
   unhide:d => { setP({ hide:S.profile.hide.filter(k => k !== d.k) }); render(); },
-  start:() => { beepReady(); open = 0; const { title, items } = S.plan; put('active', { id:'w' + Date.now(), start:Date.now(), title, unit:S.profile.unit, items }); render(); scrollTo(0, 0); },
+  start:() => { beepReady(); open = 0; const { title, items } = S.plan; put('active', { id:'w' + Date.now(), start:Date.now(), title, unit:S.profile.unit, place:S.profile.place, items }); render(); scrollTo(0, 0); },
   open:d => { open = open === +d.i ? -1 : +d.i; render(); },
   tick:d => {
     beepReady(); const i = +d.i, it = S.active.items[i], s = it.sets[+d.j]; s.d = !s.d;
@@ -170,7 +170,7 @@ const A = {
   done:() => {
     const a = S.active, items = a.items.map(it => ({ e:it.e, n:it.n, t:it.t, sets:it.sets.filter(s => s.d).map(s => ({ w:s.w, r:s.r })) })).filter(it => it.sets.length);
     const best = items.filter(it => { const old = past(it.e).flatMap(p => p.sets).filter(s => s.w), now = it.sets.filter(s => s.w).map(s => e1({ w:conv(s.w, a.unit, S.profile.unit), r:s.r })); return !info(it).f.includes('z') && old.length && now.length && Math.max(...now) > Math.max(...old.map(e1)) + .5; }).map(it => it.n);
-    const w = { id:a.id, title:a.title, start:a.start, end:Date.now(), unit:a.unit, items }, vol = Math.round(items.reduce((n, it) => n + it.sets.reduce((s, x) => s + (/[tz]/.test(info(it).f) ? 0 : x.w * x.r * (info(it).f.includes('h') ? 2 : 1)), 0), 0));
+    const w = { id:a.id, title:a.title, start:a.start, end:Date.now(), unit:a.unit, place:a.place || 'gym', items }, vol = Math.round(items.reduce((n, it) => n + it.sets.reduce((s, x) => s + (/[tz]/.test(info(it).f) ? 0 : x.w * x.r * (info(it).f.includes('h') ? 2 : 1)), 0), 0));
     put(w.id, w); put('active', null); S.plan = null; cache(); rest = null; tab = 'progress'; render(); clock(); scrollTo(0, 0);
     sheet(`${sheetHead('Workout saved', w.title)}<div class="stats"><div><b>${Math.max(1, Math.round((w.end - w.start) / 6e4))}</b><span class="dim sm">minutes</span></div><div><b>${items.reduce((n, i) => n + i.sets.length, 0)}</b><span class="dim sm">sets</span></div><div><b>${vol.toLocaleString()}</b><span class="dim sm">${a.unit} lifted</span></div></div>${best.length ? `<p><b>New best:</b> ${h(best.join(', '))}</p>` : ''}<button class="btn go big" data-a="close">Done</button>`);
     party(best.length ? 'New best!' : 'Workout done!', true);
@@ -181,6 +181,7 @@ const A = {
   goal:d => { setP({ goal:d.k }); remix(); render(); }, level:d => { setP({ level:d.k }); remix(); render(); },
   view:d => { view = d.k; render(); },
   gear:d => { const k = view || (S.profile.place === 'none' ? 'home' : S.profile.place); setP({ gear:{ ...S.profile.gear, [k]:flip(S.profile.gear[k], d.k) } }); remix(); render(); },
+  homeLb:d => { setP({ homeLb:flip(S.profile.homeLb, +d.k).sort((a, b) => a - b) }); remix(); render(); },
   easy:d => { setP({ easy:flip(S.profile.easy, d.k) }); remix(); render(); }, unit:d => { setP({ unit:d.k }); remix(); render(); },
   undo:() => { $('#toast').hidden = true; undo?.(); undo = null; cache(); render(); },
   plus:() => { rest.end += 15e3; rest.rang = false; clock(); }, skip:() => { rest = null; clock(); }
@@ -196,7 +197,7 @@ async function restore(f) {
   const b = JSON.parse(await f.text());
   if (b?.app !== 'workouts' || typeof b.docs !== 'object' || !b.profile) return toast('That isn’t a backup from this app.');
   const old = clean({ profile:S.profile, active:S.active, docs:S.docs, plan:S.plan });
-  Object.assign(S, { profile:{ ...defaults(), ...b.profile }, active:b.active || null, docs:b.docs, plan:null }); cache(); render();
+  Object.assign(S, { profile:upgrade(b.profile), active:b.active || null, docs:b.docs, plan:null }); cache(); render();
   toast('Backup restored.', () => Object.assign(S, old));
 }
 async function importFile(f) {

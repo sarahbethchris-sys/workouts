@@ -1,5 +1,5 @@
 // Works with no signal: serves the saved copy, and fetches a fresh one for next time.
-const V = 'workouts-620091e491';
+const V = 'workouts-dfe2e2e790';
 const FILES = ["./","style.css","exercises.js","store.js","coach.js","app.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache:'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('workouts-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
