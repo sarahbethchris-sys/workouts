@@ -28,7 +28,7 @@ function train() {
   if (!S.plan) { S.plan = build(); cache(); }
   const p = S.profile, its = S.plan.items;
   return `<section class="field"><div class="wrap"><div class="hero"><div><h1>${h(S.plan.title)}</h1><p>${its.length} exercises, about ${minutes(its)} minutes</p><p class="sm">${h(names(its))}</p></div>${bodyMap(mark(its), 'Front and back of the body with today’s muscles highlighted: ' + names(its))}</div>
-  <div class="picks"><label for="place">Where<select id="place" data-c="place">${opts(PLACES, p.place)}</select></label><label for="mins">How long<select id="mins" data-c="mins">${opts({ 15:'15 min', 20:'20 min', 30:'30 min', 45:'45 min', 60:'60 min', 75:'75 min', 90:'90 min' }, p.mins)}</select></label><label for="focus">Focus<select id="focus" data-c="focus">${opts(FOCUS, p.focus)}</select></label></div></div></section>
+  <div class="picks"><label for="place">Where<select id="place" data-c="place">${opts(PLACES, p.place)}</select></label><label for="mins">How long<select id="mins" data-c="mins">${opts({ 15:'15 min', 20:'20 min', 30:'30 min', 45:'45 min', 60:'60 min', 75:'75 min', 90:'90 min' }, p.mins)}</select></label><label for="focus">Focus<select id="focus" data-c="focus">${opts(FOCUS, p.focus)}</select></label></div><button class="quick" data-a="quick"><b>Quick hit</b><span>${quickToday() || '1 or 2 minutes, no gear'}</span></button></div></section>
   <section class="wrap sec"><div class="head"><h2>Today’s exercises</h2><button class="link" data-a="shuffle">New mix</button></div>
   ${its.map((it, i) => `<div class="ex"><button data-a="look" data-i="${i}"><h3>${h(it.n)}</h3><span class="dim sm">${h(line(it))}</span></button><button class="icon" data-a="swap" data-i="${i}" aria-label="Swap ${h(it.n)}">${icon('swap')}</button></div>`).join('') || '<p class="dim" style="padding:14px 0">Nothing fits this place and focus yet. Add equipment in Setup, or add an exercise below.</p>'}
   <button class="link" style="margin-top:8px" data-a="add">Add an exercise</button>
@@ -210,6 +210,54 @@ async function importFile(f) {
   sheet(`${sheetHead('FitBod history is in')}<div class="stats"><div><b>${res.list.length}</b><span class="dim sm">workouts</span></div><div><b>${res.sets.toLocaleString()}</b><span class="dim sm">sets</span></div><div><b>${new Set(res.list.flatMap(w => w.items.map(i => i.e))).size}</b><span class="dim sm">exercises</span></div></div><p>Your suggested weights now start from what you last lifted.</p>${res.custom.length ? `<p class="dim sm">${res.custom.length} exercises weren’t in this app’s library. Their history is kept and you can add them by searching.</p>` : ''}<button class="btn go big" data-a="close">Done</button>`);
 }
 
+// ---- quick hits: one small movement, one or two minutes -------------------
+const KINDS = { any:'Anything', s:'Stretch', barre:'Barre', m:'Move' };
+let quick = null, lock = null;
+const kindOf = x => x.k === 's' ? 's' : x.mv === 'barre' ? 'barre' : 'm';
+const quickToday = () => { const n = S.profile.quick.filter(t => new Date(t).toDateString() === new Date().toDateString()).length; return n ? `${n} done today` : ''; };
+const seenQuick = [];
+function quickPick() {
+  const p = S.profile, pool = all().filter(x => soft(x) && !x.g.length && !p.hide.includes(x.id) && !p.easy.some(f => x.f.includes(f)) && (p.quickKind === 'any' || kindOf(x) === p.quickKind));
+  // Pick the kind first, so barre and stretching come up as often as general movement.
+  const kinds = [...new Set(pool.map(kindOf))], kind = kinds[Math.floor(Math.random() * kinds.length)], some = pool.filter(x => kindOf(x) === kind);
+  const fresh = some.filter(x => !seenQuick.includes(x.id)), from = fresh.length ? fresh : some.filter(x => x.id !== quick?.x.id), x = from[Math.floor(Math.random() * from.length)] || some[0];
+  seenQuick.push(x.id); if (seenQuick.length > 12) seenQuick.shift();
+  quick = { x, state:'ready' };
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function quickSheet() {
+  const p = S.profile, { x, state } = quick, week = p.quick.filter(t => t > Date.now() - 7 * DAY).length, two = x.f.includes('e');
+  sheet(`${sheetHead('Quick hit')}
+  <div class="qcard"><div><p class="sm">${KINDS[kindOf(x)]}</p><h2>${h(x.n)}</h2></div>${bodyMap(mark([{ e:x.id }]), 'Muscles used: ' + [x.p, ...x.s].map(m => MUSCLES[m]).join(', '))}</div>
+  <p>${h(x.cue)}</p>
+  ${state === 'done' ? `<p><b>${week} quick ${week === 1 ? 'hit' : 'hits'} this week.</b></p><div class="row"><button class="btn win" data-a="another">One more</button><button class="btn" data-a="close">That’s it</button></div>`
+  : state === 'on' ? `<div class="qtime" role="timer"><b id="qleft"></b><span id="qside" class="dim"></span></div><div class="meter" style="margin:0"><i id="qbar"></i></div><button class="btn big" data-a="qstop">Stop</button>`
+  : `<p class="dim sm">${two ? 'I’ll tell you when to switch sides.' : 'Keep an easy rhythm until the timer ends.'}</p><button class="btn big win" data-a="qgo">Start ${p.quickLen} ${p.quickLen === 1 ? 'minute' : 'minutes'}</button><button class="btn" data-a="another">Something else</button>
+  <div>${chips('qlen', { 1:'1 minute', 2:'2 minutes' }, k => +k === p.quickLen)}${chips('qkind', KINDS, k => k === p.quickKind)}</div>`}`);
+  if (state === 'on') quickTick();
+}
+function quickTick() {
+  if (quick?.state !== 'on') return;
+  const left = Math.ceil((quick.end - Date.now()) / 1e3), el = $('#qleft');
+  if (left <= 0) {
+    quick.state = 'done'; lock?.release?.().catch(() => {}); lock = null;
+    setP({ quick:[...S.profile.quick, Date.now()].slice(-500) }); render(); quickSheet(); cheer(quick.x.n); return;
+  }
+  if (!el) return;
+  const half = quick.x.f.includes('e') && quick.end - Date.now() <= quick.len / 2;
+  if (half && !quick.half) { quick.half = true; beep(); }
+  el.textContent = mmss(left); $('#qside').textContent = quick.x.f.includes('e') ? (half ? 'Second side' : 'First side') : '';
+  $('#qbar').style.width = 100 - (quick.end - Date.now()) / quick.len * 100 + '%';
+}
+Object.assign(A, {
+  quick:() => { quickPick(); quickSheet(); }, another:() => { quickPick(); quickSheet(); },
+  qlen:d => { setP({ quickLen:+d.k }); quickSheet(); },
+  qkind:d => { setP({ quickKind:d.k }); if (d.k !== 'any' && kindOf(quick.x) !== d.k) quickPick(); quickSheet(); },
+  qgo:() => { beepReady(); const len = S.profile.quickLen * 6e4; Object.assign(quick, { state:'on', len, end:Date.now() + len, half:false }); navigator.wakeLock?.request('screen').then(l => quick?.state === 'on' ? lock = l : l.release()).catch(() => {}); quickSheet(); },
+  qstop:() => { quick.state = 'ready'; lock?.release?.().catch(() => {}); lock = null; quickSheet(); }
+});
+$('#sheet').addEventListener('close', () => { quick = null; lock?.release?.().catch(() => {}); lock = null; });
+
 // ---- the reward ----------------------------------------------------------
 // After a set or a whole exercise is ticked: start the rest timer and open the next unfinished exercise.
 function onward(i) {
@@ -295,7 +343,7 @@ const start = d => {
   readCache();
   if (d?.S && !S.active && !Object.keys(S.docs).length) Object.assign(S, d.S);
   if (d?.tab) { tab = d.tab; open = d.open; rest = d.rest; }
-  render(); clock(); setInterval(clock, 500); connect();
+  render(); clock(); setInterval(() => { clock(); quickTick(); }, 500); connect();
 };
 hot?.snapshot?.(() => clean({ S, tab, open, rest }));
 if (hot?.ready) hot.ready(start); else start(hot?.data);

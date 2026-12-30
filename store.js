@@ -4,7 +4,7 @@ const KEY = 'workout-app-v1';
 const MUSCLES = { quads:'Quads', hams:'Hamstrings', glutes:'Glutes', calves:'Calves', chest:'Chest', back:'Lats', upper:'Upper back', lowback:'Lower back', shoulders:'Shoulders', biceps:'Biceps', triceps:'Triceps', forearms:'Forearms', abs:'Core' };
 const GEAR = { db:'Dumbbells', bench:'Bench', bar:'Barbell', rack:'Squat rack', cable:'Cables', mach:'Machines', kb:'Kettlebell', pull:'Pull-up bar', band:'Bands', ball:'Exercise or medicine ball' };
 const defaults = () => ({ unit:'lb', goal:'general', level:'some', place:'gym', mins:45, focus:'auto',
-  gear:{ gym:['db','bench','cable','mach','kb'], home:['db','band'], none:[] }, homeLb:[5, 8], easy:[], hide:[], custom:[], v:2, u:0 });
+  gear:{ gym:['db','bench','cable','mach','kb'], home:['db','band'], none:[] }, homeLb:[5, 8], easy:[], hide:[], custom:[], quick:[], quickLen:1, quickKind:'any', v:2, u:0 });
 // Profiles saved before v2 get the new Home equipment. Everything else in them is kept.
 const upgrade = p => ({ ...defaults(), ...p, ...((p?.v || 1) < 2 ? { v:2, homeLb:[5, 8], gear:{ ...defaults().gear, ...p?.gear, home:['db', 'band'] } } : {}) });
 const S = { profile:defaults(), active:null, docs:{}, dirty:{}, uid:null, plan:null, sync:'local' };

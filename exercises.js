@@ -192,6 +192,18 @@ st-side|Standing Side Bend|back|abs||s|st-side|0|te|One arm overhead. Lean away 
 st-twist|Lying Spinal Twist|lowback|glutes||s|st-twist|0|te|On your back, drop both knees to one side and look the other way.
 st-cobra|Cobra Stretch|abs|||s|st-front|0|tb|Face down, hands under your shoulders. Lift your chest gently and keep your hips down.
 st-neck|Neck and Shoulder Release|upper|||s|st-neck|0|te|Drop one ear towards your shoulder and let the opposite arm hang heavy.
+ba-plie|Plié Pulses|quads|glutes,calves||m|barre|0|tk|Heels together, toes apart. Bend your knees a little and pulse an inch up and down, tall through your back.
+ba-second|Wide Second Plié|glutes|quads||m|barre|0|tk|Feet wide, toes out. Sink down, hold, and add tiny pulses at the bottom.
+ba-releve|Relevé Rises|calves|quads||m|barre|0|t|Hand on a counter. Rise high onto the balls of your feet, pause, and lower slowly.
+ba-pliereleve|Plié to Relevé|calves|quads,glutes||m|barre|0|tk|Bend your knees, lift your heels, straighten your legs, then lower. Make it one smooth loop.
+ba-arabesque|Arabesque Lifts|glutes|hams,lowback||m|barre|0|te|Hands on a counter, slight lean. Float one long leg behind you and lift it an inch at a time.
+ba-side|Standing Side Leg Lifts|glutes|abs||m|barre|0|te|Hand on a counter. Lift one long leg out to the side in small, slow lifts without leaning.
+ba-attitude|Attitude Lifts|glutes|hams||m|barre|0|te|Hands on a counter, one leg behind you with a bent knee. Press the knee up in little pulses.
+ba-tendu|Tendu Sweeps|quads|calves,glutes||m|barre|0|te|Slide one pointed foot front, side and back along the floor, standing tall on the other leg.
+ba-chair|Chair Pose Heel Lifts|quads|calves||m|barre|0|tk|Sit back as if into a chair. Hold there and lift one heel, then the other.
+ba-arms|Barre Arm Pulses|shoulders|upper,triceps||m|barre|0|t|Arms out at shoulder height, palms up. Pulse up an inch at a time and keep your shoulders low.
+ba-port|Port de Bras|upper|shoulders,back||m|barre|0|t|Sweep your arms low, forward, overhead and open. Breathe with each sweep.
+ba-tuck|Standing Tuck Pulses|abs|glutes||m|barre|0|t|Soft knees, hands on a counter. Tuck your hips under and release, small and slow.
 `.trim().split('\n').map(l => {
   const [id, n, p, s, g, k, mv, w, f, cue] = l.split('|');
   return { id, n, p, s: s ? s.split(',') : [], g: g ? g.split(',') : [], k, mv, w: +w, f, cue };
